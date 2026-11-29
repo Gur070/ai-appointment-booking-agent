@@ -3,7 +3,7 @@
 An AI-powered Telegram bot that books appointments from plain-English messages, such as "Book a meeting tomorrow at 4pm to discuss the project." The bot extracts the date, time, and purpose, checks Google Calendar, creates the event if the slot is free, and replies with a confirmation. If a detail is missing, it asks for it.
 
 ## Demo Video
-[Paste your Google Drive / YouTube link here]
+https://drive.google.com/file/d/1qkTb6oUxZqsvSJVMlmiPcEr5jQrYNihZ/view?usp=sharing
 
 ## How It Works
 1. The user sends an appointment request to the Telegram bot.
