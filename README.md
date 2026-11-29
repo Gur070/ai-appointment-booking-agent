@@ -39,4 +39,4 @@ The bot handles one message at a time. If a request is incomplete and the bot as
 - `workflow.json`: exported n8n workflow
 - `Prompt.md`: all prompts used
 - Demo video: linked above
-- GitHub repository: [paste your repo link here]
+- GitHub repository: https://github.com/Gur070/ai-appointment-booking-agent
