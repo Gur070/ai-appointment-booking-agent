@@ -1,0 +1,374 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "6d81f231-a427-4e6b-862b-884499c5c09f",
+      "name": "Telegram Trigger",
+      "webhookId": "fac2b62c-0368-481c-9da8-7c16e57e4840",
+      "credentials": {
+        "telegramApi": {
+          "id": "M0iOSlmcoFBi2jJZ",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"model\": \"llama-3.3-70b-versatile\", \"messages\": [ { \"role\": \"system\", \"content\": \"You are an appointment scheduling assistant. Extract date, time, and purpose from the user's message. Today's date is {{ $json.date }} and timezone is IST. Respond ONLY with valid JSON in this exact format: {\\\"date\\\": \\\"YYYY-MM-DD\\\", \\\"time\\\": \\\"HH:MM\\\", \\\"purpose\\\": \\\"string\\\", \\\"missing\\\": []}. If a field cannot be determined, set it to null and add its name to the missing array. No extra text, only JSON.\" }, { \"role\": \"user\", \"content\": \"{{ $json.message.text }}\" } ] }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "12e7d51d-c772-43ad-8c26-57a5290e3cc6",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "C2pQQnwXeQCbs8kh",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.choices[0].message.content; const parsed = JSON.parse(raw); return [{ json: parsed }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "60042097-5f78-45f9-9ea9-3b8884299924",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9e318c63-555b-4e08-9829-fb66943dcf75",
+              "leftValue": "={{ $json.missing.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        0
+      ],
+      "id": "6eee028f-d37f-4f09-8360-a0e7aa5bcdf9",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=I need a bit more info to book this. Could you tell me the: {{ $json.missing.join(', ') }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        96
+      ],
+      "id": "b7838b73-75e2-4329-98e4-086cf1fd8b45",
+      "name": "Send a text message",
+      "webhookId": "ac6ea078-288d-4752-9a5a-4cb23d2c8185",
+      "credentials": {
+        "telegramApi": {
+          "id": "M0iOSlmcoFBi2jJZ",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "gurmanatsingh441@gmail.com",
+          "mode": "list",
+          "cachedResultName": "gurmanatsingh441@gmail.com"
+        },
+        "timeMin": "={{ $json.date }}T{{ $json.time }}:00",
+        "timeMax": "={{ DateTime.fromISO($json.date + 'T' + $json.time + ':00').plus({ hours: 1 }).toISO() }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "8fef926c-980d-4ad9-b6dc-a46e0ad0604d",
+      "name": "Get availability in a calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "zWClO1pJC1qiryTK",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1184b921-0a55-4228-b2d3-bab71fa221c5",
+              "leftValue": "={{ $json.available }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "7883463d-c29b-48a7-858c-df4e870b75f5",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "gurmanatsingh441@gmail.com",
+          "mode": "list",
+          "cachedResultName": "gurmanatsingh441@gmail.com"
+        },
+        "start": "={{ DateTime.fromISO($('Code in JavaScript').item.json.date + 'T' + $('Code in JavaScript').item.json.time + ':00').toISO() }}",
+        "end": "={{ DateTime.fromISO($('Code in JavaScript').item.json.date + 'T' + $('Code in JavaScript').item.json.time + ':00').plus({ hours: 1 }).toISO() }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1344,
+        -192
+      ],
+      "id": "3fd47cb0-2029-4526-9474-784cdbe28aae",
+      "name": "Create an event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "zWClO1pJC1qiryTK",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=Your appointment is booked for {{ $('Code in JavaScript').item.json.date }} at {{ $('Code in JavaScript').item.json.time }} — {{ $('Code in JavaScript').item.json.purpose }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1568,
+        -192
+      ],
+      "id": "e3ecd85b-287f-4030-89a2-2b2229dfce55",
+      "name": "Send a text message1",
+      "webhookId": "09026db9-ae2e-4276-8768-8aa29ad8af22",
+      "credentials": {
+        "telegramApi": {
+          "id": "M0iOSlmcoFBi2jJZ",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "That slot is already booked. Could you suggest another time?",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "32d17a04-35ad-4662-a371-5cf978b5faf4",
+      "name": "Send a text message2",
+      "webhookId": "39f00a48-916a-4b52-ab54-94566093f936",
+      "credentials": {
+        "telegramApi": {
+          "id": "M0iOSlmcoFBi2jJZ",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get availability in a calendar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get availability in a calendar": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Create an event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an event": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "3a77544e-ee3f-44d5-b966-4b8610176482",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "22ffbedca8411d0d859bc2843ada968ca213597445a97b5a35bc7a442e41c0b4"
+  },
+  "nodeGroups": [],
+  "id": "JiiJCKKopjMPWU6Y",
+  "tags": []
+}
